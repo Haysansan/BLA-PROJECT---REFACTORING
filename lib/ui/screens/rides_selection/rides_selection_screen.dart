@@ -1,92 +1,44 @@
 import 'package:flutter/material.dart';
-import '../../../model/ride/ride.dart';
-import '../../../model/ride_pref/ride_pref.dart';
-import '../../../services/ride_prefs_service.dart';
-import '../../../services/rides_service.dart';
-import '../../../utils/animations_util.dart' show AnimationUtils;
-import '../../theme/theme.dart';
-import 'widgets/ride_preference_modal.dart';
-import 'widgets/rides_selection_header.dart';
-import 'widgets/rides_selection_tile.dart';
+import 'package:provider/provider.dart';
+
+import '../../../data/repositories/ride/ride_repository.dart';
+import '../../states/ride_preference_state.dart';
+import 'view_model/rides_selection_view_model.dart';
+import 'widgets/ride_selection_content.dart';
 
 ///
-///  The Ride Selection screen allows user to select a ride, once ride preferences have been defined.
-///  The screen also allow user to:
-///   -  re-define the ride preferences
-///   -  activate some filters.
+/// The Ride Selection screen allows user to select a ride, once ride preferences have been defined.
+/// The screen also allow user to:
+///  - re-define the ride preferences
+///  - activate some filters.
 ///
-class RidesSelectionScreen extends StatefulWidget {
+/// MVVM architecture:
+/// - Rides_Selection_Screen: Manages the ViewModel and provides it to the content
+/// - Rides_Selection_ViewModel: Handles business logic and observes global state
+/// - Ride_Selection_Content: Renders the UI and delegates to the ViewModel
+///
+class RidesSelectionScreen extends StatelessWidget {
   const RidesSelectionScreen({super.key});
 
   @override
-  State<RidesSelectionScreen> createState() => _RidesSelectionScreenState();
-}
-
-class _RidesSelectionScreenState extends State<RidesSelectionScreen> {
-  void onBackTap() {
-    Navigator.pop(context);
-  }
-
-  void onFilterPressed() {
-    // TODO
-  }
-
-  void onRideSelected(Ride ride) {
-    // Later
-  }
-
-  RidePreference get selectedRidePreference =>
-      RidePrefsService.selectedPreference!; // not null at this state
-
-  List<Ride> get matchingRides =>
-      RidesService.getRidesFor(selectedRidePreference);
-
-  void onPreferencePressed() async {
-    // 1 - Navigate to the rides preference picker
-    RidePreference? newPreference = await Navigator.of(context)
-        .push<RidePreference>(
-          AnimationUtils.createRightToLeftRoute(
-            RidePreferenceModal(initialPreference: selectedRidePreference),
-          ),
-        );
-
-    if (newPreference != null) {
-      // 2 - Ask the service to update the current preference
-      RidePrefsService.selectPreference(newPreference);
-
-      // 3 -   Update the widget state  - TODO Improve this with proper state managagement
-      setState(() {});
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Padding(
-        padding: const EdgeInsets.only(
-          left: BlaSpacings.m, right: BlaSpacings.m, top: BlaSpacings.s),
-        child: Column(
-          children: [
-            RideSelectionHeader(
-              ridePreference: selectedRidePreference,
-              onBackPressed: onBackTap,
-              onFilterPressed: onFilterPressed,
-              onPreferencePressed: onPreferencePressed,
-            ),
-        
-            SizedBox(height: 100),
-        
-            Expanded(
-              child: ListView.builder(
-                itemCount: matchingRides.length,
-                itemBuilder: (ctx, index) => RideSelectionTile(
-                  ride: matchingRides[index],
-                  onPressed: () => onRideSelected(matchingRides[index]),
-                ),
-              ),
-            ),
-          ],
-        ),
+    // Get global dependencies
+    final ridePreferenceState = context.read<RidePreferenceState>();
+    final rideRepository = context.read<RideRepository>();
+
+    // Create the ViewModel with global dependencies
+    final viewModel = RidesSelectionViewModel(
+      ridePreferenceState,
+      rideRepository,
+    );
+
+    // Provide the ViewModel and listen for changes
+    return ChangeNotifierProvider<RidesSelectionViewModel>(
+      create: (_) => viewModel,
+      child: Consumer<RidesSelectionViewModel>(
+        builder: (context, viewModel, child) {
+          return RideSelectionContent(viewModel: viewModel);
+        },
       ),
     );
   }
