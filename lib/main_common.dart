@@ -9,6 +9,7 @@ import 'data/repositories/ride_preference/ride_preference_repository.dart';
 import 'data/repositories/ride_preference/ride_preference_repository_mock.dart';
 import 'services/location_repository_service.dart';
 import 'ui/screens/home/home_screen.dart';
+import 'ui/states/ride_preference_state.dart';
 import 'ui/theme/theme.dart';
 
 /// Root widget with all repositories injected
@@ -30,6 +31,16 @@ class BlaBlaRootApp extends StatelessWidget {
         ),
         Provider<RidePreferenceRepository>(
           create: (context) => RidePreferenceRepositoryMock(),
+        ),
+        ChangeNotifierProvider<RidePreferenceState>(
+          create: (context) {
+            final ridePreferenceRepository =
+                context.read<RidePreferenceRepository>();
+            final state = RidePreferenceState(ridePreferenceRepository);
+            // Initialize the state with history from repository
+            state.initialize();
+            return state;
+          },
         ),
       ],
       child: const BlaBlaApp(),
