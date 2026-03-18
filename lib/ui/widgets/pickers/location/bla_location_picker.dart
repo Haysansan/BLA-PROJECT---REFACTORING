@@ -1,9 +1,9 @@
-import 'package:blabla/services/location_service.dart';
+import 'package:blabla/services/location_repository_service.dart';
 import 'package:blabla/ui/widgets/display/bla_divider.dart';
 import 'package:flutter/material.dart';
 
-import '../../../model/ride/locations.dart';
-import '../../theme/theme.dart';
+import '../../../../model/ride/locations.dart';
+import '../../../theme/theme.dart';
 
 ///
 /// A  Location Picker is a view to pick a Location:
@@ -19,6 +19,7 @@ class BlaLocationPicker extends StatefulWidget {
 
 class _BlaLocationPickerState extends State<BlaLocationPicker> {
   String currentSearchText = "";
+  late Future<List<Location>> _locationsFuture;
 
   void onTap(Location location) {
     Navigator.pop<Location>(context, location);
@@ -32,7 +33,10 @@ class _BlaLocationPickerState extends State<BlaLocationPicker> {
   void initState() {
     super.initState();
 
-    // Initilize the search bar if any initial location
+    // Load locations from repository service
+    _locationsFuture = LocationRepositoryService.instance.getLocations();
+
+    // Initialize the search bar if any initial location
     if (widget.initLocation != null) {
       setState(() {
         currentSearchText = widget.initLocation!.name;
@@ -46,11 +50,11 @@ class _BlaLocationPickerState extends State<BlaLocationPicker> {
     });
   }
 
-  List<Location> get filteredLocation {
+  List<Location> _filterLocations(List<Location> allLocations) {
     if (currentSearchText.length < 2) {
       return [];
     }
-    return LocationsService.availableLocations
+    return allLocations
         .where(
           (location) => location.name.toUpperCase().contains(
             currentSearchText.toUpperCase(),
@@ -79,12 +83,43 @@ class _BlaLocationPickerState extends State<BlaLocationPicker> {
             SizedBox(height: 20),
 
             Expanded(
-              child: ListView.builder(
-                itemCount: filteredLocation.length,
-                itemBuilder: (context, index) => LocationTile(
-                  location: filteredLocation[index],
-                  onTap: onTap,
-                ),
+              child: FutureBuilder<List<Location>>(
+                future: _locationsFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return Center(child: CircularProgressIndicator());
+                  }
+
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Text('Error loading locations'),
+                    );
+                  }
+
+                  if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                    return Center(
+                      child: Text('No locations available'),
+                    );
+                  }
+
+                  final filteredLocations =
+                      _filterLocations(snapshot.data!);
+
+                  if (currentSearchText.length >= 2 &&
+                      filteredLocations.isEmpty) {
+                    return Center(
+                      child: Text('No locations found'),
+                    );
+                  }
+
+                  return ListView.builder(
+                    itemCount: filteredLocations.length,
+                    itemBuilder: (context, index) => LocationTile(
+                      location: filteredLocations[index],
+                      onTap: onTap,
+                    ),
+                  );
+                },
               ),
             ),
           ],

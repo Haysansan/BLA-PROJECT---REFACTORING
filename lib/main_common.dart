@@ -7,6 +7,7 @@ import 'data/repositories/ride/ride_repository.dart';
 import 'data/repositories/ride/ride_repository_mock.dart';
 import 'data/repositories/ride_preference/ride_preference_repository.dart';
 import 'data/repositories/ride_preference/ride_preference_repository_mock.dart';
+import 'services/location_repository_service.dart';
 import 'ui/screens/home/home_screen.dart';
 import 'ui/theme/theme.dart';
 
@@ -16,6 +17,9 @@ class BlaBlaRootApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Initialize the location repository service with mock repository
+    LocationRepositoryService.initialize(LocationRepositoryMock());
+
     return MultiProvider(
       providers: [
         Provider<LocationRepository>(
